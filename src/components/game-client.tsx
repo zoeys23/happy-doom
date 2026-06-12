@@ -1,7 +1,20 @@
 "use client";
 
 import Image from "next/image";
-import { RotateCcw, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
+import {
+  ArrowRight,
+  BadgeCheck,
+  BrainCircuit,
+  BriefcaseBusiness,
+  CalendarDays,
+  Heart,
+  RotateCcw,
+  Sparkles,
+  ThumbsDown,
+  ThumbsUp,
+  UserRound,
+  WalletCards
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { lenses } from "@/lib/game/lenses";
 import { timeline } from "@/lib/game/timeline";
@@ -15,6 +28,19 @@ type EventPayload = {
   usedAi: boolean;
   cached: boolean;
 };
+
+const previewStats = [
+  { label: "career", value: 52, Icon: BriefcaseBusiness, tone: "bg-sky-200" },
+  { label: "relationships", value: 48, Icon: Heart, tone: "bg-rose-200" },
+  { label: "money", value: 43, Icon: WalletCards, tone: "bg-amber-200" },
+  { label: "beliefs", value: 57, Icon: BrainCircuit, tone: "bg-emerald-200" }
+];
+
+const previewChoices = [
+  "Let the office agent take the blame",
+  "Call your sister before the feed changes",
+  "Save cash, lose sleep, keep moving"
+];
 
 function statLabel(value: number) {
   if (value >= 70) return "high";
@@ -84,6 +110,7 @@ export function GameClient() {
   const beat = life ? timeline[Math.min(life.beatIndex, timeline.length - 1)] : timeline[0];
   const progress = life ? Math.min(100, Math.round((life.beatIndex / timeline.length) * 100)) : 0;
   const displayedNarration = loading && streamedNarration ? streamedNarration : event?.narration;
+  const openingBeats = timeline.slice(0, 4);
 
   async function requestEvent(lifeId: string, selectedChoiceId?: string) {
     setLoading(true);
@@ -164,7 +191,7 @@ export function GameClient() {
       <section className="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-4 py-4 sm:px-6 lg:px-8">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 py-3">
           <div>
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-white/55">Happy Doom</p>
+            <p className="font-mono text-xs uppercase text-white/55">Happy Doom</p>
             <h1 className="text-2xl font-semibold text-white sm:text-3xl">One Life Before the Singularity</h1>
           </div>
           <div className="flex items-center gap-2 rounded border border-white/10 bg-black/20 px-3 py-2 font-mono text-xs text-white/70">
@@ -174,47 +201,153 @@ export function GameClient() {
         </header>
 
         {phase === "lens" ? (
-          <div className="grid flex-1 content-center gap-6 py-8 lg:grid-cols-[0.9fr_1.1fr]">
-            <div className="flex flex-col justify-center gap-5">
-              <div>
+          <div className="grid flex-1 gap-6 py-6 lg:grid-cols-[0.88fr_1.12fr] lg:items-center">
+            <div className="flex flex-col gap-5">
+              <div className="max-w-2xl">
                 <p className="font-mono text-sm text-white/50">2025-2027 fixed timeline</p>
-                <h2 className="mt-2 max-w-2xl text-4xl font-semibold leading-tight text-white sm:text-6xl">
-                  You cannot stop history. Choose how to live inside it.
+                <h2 className="mt-2 text-4xl font-semibold leading-tight text-white sm:text-6xl">
+                  Live one ordinary life while history accelerates.
                 </h2>
+                <p className="mt-4 max-w-xl text-base leading-7 text-white/68">
+                  Rent, work, family, belief, and memory keep moving while the same AGI takeoff beats close in.
+                  Your world is fixed. Your person is not.
+                </p>
               </div>
-              <p className="max-w-xl text-base leading-7 text-white/68">
-                Pick a tonal lens. The same world beats happen in the same order; the narrator changes the personal
-                story around your ordinary life.
-              </p>
-              <button
-                className="inline-flex h-11 w-fit items-center gap-2 rounded border border-white/15 bg-white px-4 text-sm font-medium text-black transition hover:bg-white/85 disabled:opacity-50"
-                onClick={startLife}
-                disabled={loading}
-              >
-                <Sparkles size={16} />
-                {loading ? "Rolling life" : "Start life"}
-              </button>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                {lenses.map((item) => (
+                  <button
+                    key={item.id}
+                    aria-label={`${item.name}: ${item.tagline}`}
+                    aria-pressed={selectedLens === item.id}
+                    onClick={() => setSelectedLens(item.id)}
+                    className={`min-h-[122px] rounded border p-3 text-left transition ${
+                      selectedLens === item.id
+                        ? "border-white/55 bg-white/14"
+                        : "border-white/10 bg-black/20 hover:bg-white/[0.07]"
+                    }`}
+                  >
+                    <span className="mb-3 flex items-center justify-between gap-2">
+                      <Image src={item.asset} alt="" width={44} height={44} className="rounded border border-white/10" />
+                      {selectedLens === item.id ? <BadgeCheck size={17} className="text-white" /> : null}
+                    </span>
+                    <span className="block text-lg font-semibold text-white">{item.name}</span>
+                    <span className="mt-1 block text-sm leading-5 text-white/62">{item.tagline}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  className="inline-flex h-11 items-center gap-2 rounded border border-white/15 bg-white px-4 text-sm font-medium text-black transition hover:bg-white/85 disabled:opacity-50"
+                  onClick={startLife}
+                  disabled={loading}
+                >
+                  <Sparkles size={16} />
+                  <span>{loading ? "Rolling life" : "Start life"}</span>
+                  <ArrowRight size={16} />
+                </button>
+                <div className="flex items-center gap-2 rounded border border-white/10 bg-black/20 px-3 py-2 text-sm text-white/66">
+                  <CalendarDays size={15} />
+                  <span>7 events, one ending</span>
+                </div>
+              </div>
               {error ? <p className="text-sm text-red-200">{error}</p> : null}
             </div>
 
-            <div className="grid gap-3">
-              {lenses.map((item) => (
+            <div className="grid gap-3 lg:grid-cols-[0.86fr_1.14fr]">
+              <section className="rounded border border-white/10 bg-black/30 p-4">
+                <div className="flex items-center gap-4">
+                  <Image
+                    src="/assets/avatars/avatar-02.svg"
+                    alt=""
+                    width={82}
+                    height={82}
+                    className="rounded border border-white/10 bg-white/[0.03]"
+                  />
+                  <div>
+                    <p className="font-mono text-xs uppercase text-white/45">new life</p>
+                    <h3 className="mt-1 text-2xl font-semibold text-white">Mara Chen</h3>
+                    <p className="text-sm leading-6 text-white/62">29, London, operations analyst</p>
+                  </div>
+                </div>
+
+                <div className="mt-5 grid gap-3">
+                  {previewStats.map((item) => {
+                    const Icon = item.Icon;
+                    return (
+                      <div key={item.label}>
+                        <div className="mb-1 flex items-center justify-between gap-3 text-sm text-white/72">
+                          <span className="inline-flex items-center gap-2 capitalize">
+                            <Icon size={15} />
+                            {item.label}
+                          </span>
+                          <span>{statLabel(item.value)}</span>
+                        </div>
+                        <div className="h-2 overflow-hidden rounded bg-white/10">
+                          <div className={`h-full ${item.tone}`} style={{ width: `${item.value}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section className="rounded border border-white/10 bg-white/[0.06] p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-mono text-xs uppercase text-white/45">age 2025</p>
+                    <h3 className="mt-1 text-2xl font-semibold text-white">{timeline[0].title}</h3>
+                  </div>
+                  <Image
+                    src={timeline[0].asset}
+                    alt=""
+                    width={58}
+                    height={58}
+                    className="rounded border border-white/10 bg-black/20"
+                  />
+                </div>
+                <p className="mt-4 text-sm leading-6 text-white/68">{timeline[0].pressure}</p>
+
+                <div className="mt-5 border-y border-white/10">
+                  {previewChoices.map((choice, index) => (
+                    <div key={choice} className="border-b border-white/10 py-3 text-sm text-white/72 last:border-b-0">
+                      <span className="mr-2 font-mono text-white/45">{index + 1}.</span>
+                      {choice}
+                    </div>
+                  ))}
+                </div>
+
                 <button
-                  key={item.id}
-                  onClick={() => setSelectedLens(item.id)}
-                  className={`grid grid-cols-[88px_1fr] gap-4 rounded border p-3 text-left transition ${
-                    selectedLens === item.id
-                      ? "border-white/55 bg-white/14"
-                      : "border-white/10 bg-white/[0.04] hover:bg-white/[0.08]"
-                  }`}
+                  className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded border border-white/15 bg-white text-sm font-medium text-black transition hover:bg-white/85 disabled:opacity-50"
+                  onClick={startLife}
+                  disabled={loading}
                 >
-                  <Image src={item.asset} alt="" width={88} height={88} className="rounded border border-white/10" />
-                  <span className="flex flex-col justify-center">
-                    <span className="text-xl font-semibold text-white">{item.name}</span>
-                    <span className="mt-1 text-sm leading-6 text-white/65">{item.tagline}</span>
-                  </span>
+                  <UserRound size={16} />
+                  <span>{loading ? "Rolling life" : "Age up"}</span>
+                  <ArrowRight size={16} />
                 </button>
-              ))}
+              </section>
+
+              <section className="lg:col-span-2">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="font-mono text-xs uppercase text-white/45">life log</p>
+                    <h3 className="mt-1 text-xl font-semibold text-white">The world keeps its schedule.</h3>
+                  </div>
+                  <p className="text-sm text-white/60">{lens.name} lens active</p>
+                </div>
+                <div className="grid gap-3 md:grid-cols-4">
+                  {openingBeats.map((item) => (
+                    <div key={item.id} className="min-h-[138px] rounded border border-white/10 bg-white/[0.04] p-3">
+                      <Image src={item.asset} alt="" width={42} height={42} className="rounded border border-white/10" />
+                      <p className="mt-3 font-mono text-xs text-white/45">{item.year}</p>
+                      <p className="mt-1 text-sm font-semibold leading-5 text-white">{item.title}</p>
+                      <p className="mt-2 text-xs leading-5 text-white/55">{item.pressure}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
             </div>
           </div>
         ) : (
@@ -233,7 +366,7 @@ export function GameClient() {
 
               {life ? (
                 <div className="rounded border border-white/10 bg-black/24 p-4">
-                  <p className="mb-3 font-mono text-xs uppercase tracking-[0.18em] text-white/45">state</p>
+                  <p className="mb-3 font-mono text-xs uppercase text-white/45">state</p>
                   {Object.entries(life.state).map(([key, value]) => (
                     <div key={key} className="mb-3 last:mb-0">
                       <div className="mb-1 flex justify-between text-sm text-white/70">
@@ -252,7 +385,7 @@ export function GameClient() {
             <section className="rounded border border-white/10 bg-black/28 p-4 sm:p-6">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="font-mono text-xs uppercase tracking-[0.18em] text-white/45">
+                  <p className="font-mono text-xs uppercase text-white/45">
                     {beat.year} / {beat.title}
                   </p>
                   <h2 className="mt-1 text-2xl font-semibold text-white">{event?.title ?? "Awaiting narrator"}</h2>
@@ -321,13 +454,13 @@ export function GameClient() {
             <aside className="space-y-4">
               <div className="rounded border border-white/10 bg-black/24 p-4">
                 <Image src={lens.asset} alt="" width={260} height={160} className="mb-4 w-full rounded" />
-                <p className="font-mono text-xs uppercase tracking-[0.18em] text-white/45">lens</p>
+                <p className="font-mono text-xs uppercase text-white/45">lens</p>
                 <h2 className="mt-1 text-xl font-semibold text-white">{lens.name}</h2>
                 <p className="mt-2 text-sm leading-6 text-white/60">{lens.tagline}</p>
               </div>
 
               <div className="rounded border border-white/10 bg-black/24 p-4">
-                <p className="font-mono text-xs uppercase tracking-[0.18em] text-white/45">world spine</p>
+                <p className="font-mono text-xs uppercase text-white/45">world spine</p>
                 <div className="mt-3 space-y-3">
                   {timeline.map((item, index) => (
                     <div key={item.id} className="grid grid-cols-[36px_1fr] gap-3">
