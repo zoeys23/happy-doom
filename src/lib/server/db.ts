@@ -34,6 +34,7 @@ type EventRow = {
   state_changes_json: string;
   callback_hint: string;
   selected_choice_id: string | null;
+  freeform_action: string | null;
   feedback: "up" | "down" | null;
 };
 
@@ -76,6 +77,7 @@ function getDb() {
         state_changes_json TEXT NOT NULL,
         callback_hint TEXT NOT NULL,
         selected_choice_id TEXT,
+        freeform_action TEXT,
         feedback TEXT,
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (life_id) REFERENCES lives(id)
@@ -83,6 +85,12 @@ function getDb() {
 
       CREATE INDEX IF NOT EXISTS idx_events_life_beat ON events(life_id, beat_index);
     `);
+
+    try {
+      db.exec("ALTER TABLE events ADD COLUMN freeform_action TEXT");
+    } catch {
+      // column already exists
+    }
   }
 
   return db;
@@ -110,6 +118,7 @@ function parseEvent(row: EventRow): StoredEvent {
     stateChanges: JSON.parse(row.state_changes_json),
     callbackHint: row.callback_hint,
     selectedChoiceId: row.selected_choice_id,
+    freeformAction: row.freeform_action,
     feedback: row.feedback
   };
 }
@@ -204,6 +213,28 @@ export function applyChoice(lifeId: string, selectedChoiceId: string) {
   return getLife(lifeId);
 }
 
+export function applyFreeformAction(lifeId: string, freeformAction: string) {
+  const life = getLife(lifeId);
+  const openEvent = getOpenEvent(lifeId);
+
+  if (!life || !openEvent) {
+    return null;
+  }
+
+  const nextState = applyDelta(life.state, openEvent.stateChanges);
+  const nextBeatIndex = Math.min(life.beatIndex + 1, timeline.length);
+  const status = nextBeatIndex >= timeline.length ? "complete" : "living";
+
+  getDb()
+    .prepare("UPDATE events SET selected_choice_id = ?, freeform_action = ? WHERE id = ?")
+    .run("freeform", freeformAction, openEvent.id);
+  getDb()
+    .prepare("UPDATE lives SET state_json = ?, beat_index = ?, status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+    .run(JSON.stringify(nextState), nextBeatIndex, status, lifeId);
+
+  return getLife(lifeId);
+}
+
 export function setFeedback(lifeId: string, eventId: string, rating: "up" | "down") {
   getDb().prepare("UPDATE events SET feedback = ? WHERE id = ? AND life_id = ?").run(rating, eventId, lifeId);
   return getEvent(eventId);
@@ -215,13 +246,17 @@ export function getChoiceHistory(lifeId: string): ChoiceHistoryItem[] {
     .map((event) => {
       const beat = timeline[event.beatIndex];
       const selected = event.choices.find((choice) => choice.id === event.selectedChoiceId);
+      const isFreeform = event.selectedChoiceId === "freeform";
 
       return {
         beatIndex: event.beatIndex,
         beatTitle: beat?.title ?? "Unknown beat",
         eventTitle: event.title,
         selectedChoiceId: event.selectedChoiceId ?? "",
-        selectedLabel: selected?.label ?? "Unknown choice",
+        selectedLabel: isFreeform
+          ? `(player wrote) ${event.freeformAction ?? ""}`
+          : (selected?.label ?? "Unknown choice"),
+        freeformAction: event.freeformAction ?? null,
         feedback: event.feedback
       };
     });

@@ -29,6 +29,7 @@ function promptFor(input: NarratorInput) {
   const lens = getLens(input.lensId);
   const beat = timeline[Math.min(input.beatIndex, timeline.length - 1)];
   const mode = input.epilogue ? "EPILOGUE" : "EVENT";
+  const lastFreeform = [...input.history].reverse().find((item) => item.freeformAction);
 
   return `
 Mode: ${mode}
@@ -47,9 +48,10 @@ ${JSON.stringify(input.character, null, 2)}
 Current state, 0-100:
 ${JSON.stringify(input.state, null, 2)}
 
-Choice history:
+Choice history (includes any freeform actions the player typed in their own words):
 ${JSON.stringify(input.history, null, 2)}
 
+${lastFreeform ? `Most recent freeform player action:\n"${lastFreeform.freeformAction}"\nReason about what this action means for the character. Honor the spirit and consequences of the player's words, even if they are unexpected. Set stateChanges to reflect the realistic fallout (career/relationships/money/beliefs swings -15..+15). Reference the action explicitly in the narration so the player feels heard.\n` : ""}
 Feedback hints:
 ${JSON.stringify(input.feedbackHints, null, 2)}
 
@@ -60,6 +62,7 @@ Rules:
 - Choices must be materially different, 2 or 3 total.
 - Each choice must include a small stateDelta with career, relationships, money, and/or beliefs.
 - For an epilogue, set choices to two replay-reflection options with no meaningful state changes.
+- Every life should diverge: incorporate the player's prior choices and any freeform actions so two runs never feel identical.
 `;
 }
 
@@ -108,7 +111,12 @@ export function localNarrator(input: NarratorInput): NarratedEvent {
   const lens = getLens(input.lensId);
   const beat = timeline[Math.min(input.beatIndex, timeline.length - 1)];
   const previous = input.history.at(-1);
-  const callback = previous ? `You remember choosing "${previous.selectedLabel}" during ${previous.beatTitle}.` : "";
+  const freeform = previous?.freeformAction;
+  const callback = freeform
+    ? `You acted on your own words: "${freeform}". The world does not pause to acknowledge it, but the day bends slightly around what you tried.`
+    : previous
+      ? `You remember choosing "${previous.selectedLabel}" during ${previous.beatTitle}.`
+      : "";
 
   if (input.epilogue) {
     return {

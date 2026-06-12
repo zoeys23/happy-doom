@@ -62,6 +62,7 @@ export type StoredEvent = NarratedEvent & {
   beatIndex: number;
   kind: "event" | "epilogue";
   selectedChoiceId?: string | null;
+  freeformAction?: string | null;
   feedback?: "up" | "down" | null;
 };
 
@@ -71,5 +72,6 @@ export type ChoiceHistoryItem = {
   eventTitle: string;
   selectedChoiceId: string;
   selectedLabel: string;
+  freeformAction?: string | null;
   feedback?: "up" | "down" | null;
 };

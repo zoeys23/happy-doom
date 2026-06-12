@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { RotateCcw, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
+import { RotateCcw, Send, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import { lenses } from "@/lib/game/lenses";
 import { timeline } from "@/lib/game/timeline";
@@ -79,13 +79,17 @@ export function GameClient() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [aiMode, setAiMode] = useState<"ai" | "local" | null>(null);
+  const [freeformDraft, setFreeformDraft] = useState("");
 
   const lens = useMemo(() => lenses.find((item) => item.id === selectedLens) ?? lenses[0], [selectedLens]);
   const beat = life ? timeline[Math.min(life.beatIndex, timeline.length - 1)] : timeline[0];
   const progress = life ? Math.min(100, Math.round((life.beatIndex / timeline.length) * 100)) : 0;
   const displayedNarration = loading && streamedNarration ? streamedNarration : event?.narration;
 
-  async function requestEvent(lifeId: string, selectedChoiceId?: string) {
+  async function requestEvent(
+    lifeId: string,
+    options: { selectedChoiceId?: string; freeformAction?: string } = {}
+  ) {
     setLoading(true);
     setError(null);
     setStreamedNarration("");
@@ -94,7 +98,10 @@ export function GameClient() {
       const response = await fetch(`/api/life/${lifeId}/event`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ selectedChoiceId })
+        body: JSON.stringify({
+          selectedChoiceId: options.selectedChoiceId,
+          freeformAction: options.freeformAction
+        })
       });
 
       const payload = await readEventStream(response, (delta) => {
@@ -135,7 +142,16 @@ export function GameClient() {
 
   async function choose(choiceId: string) {
     if (!life || loading) return;
-    await requestEvent(life.lifeId, choiceId);
+    setFreeformDraft("");
+    await requestEvent(life.lifeId, { selectedChoiceId: choiceId });
+  }
+
+  async function submitFreeform() {
+    if (!life || loading) return;
+    const text = freeformDraft.trim();
+    if (!text) return;
+    setFreeformDraft("");
+    await requestEvent(life.lifeId, { freeformAction: text });
   }
 
   async function sendFeedback(rating: "up" | "down") {
@@ -279,6 +295,39 @@ export function GameClient() {
                       <span className="mt-1 block text-sm leading-6 text-white/58">{choice.detail}</span>
                     </button>
                   ))}
+
+                  <div className="mt-2 rounded border border-white/10 bg-white/[0.04] p-3">
+                    <p className="mb-2 font-mono text-xs uppercase tracking-[0.18em] text-white/45">
+                      or write your own move
+                    </p>
+                    <div className="flex items-end gap-2">
+                      <textarea
+                        value={freeformDraft}
+                        onChange={(e) => setFreeformDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                            e.preventDefault();
+                            void submitFreeform();
+                          }
+                        }}
+                        placeholder="Tell the narrator what your character does next…"
+                        rows={2}
+                        maxLength={280}
+                        className="flex-1 resize-none rounded border border-white/10 bg-black/30 p-2 text-sm leading-6 text-white placeholder:text-white/35 focus:border-white/35 focus:outline-none"
+                      />
+                      <button
+                        onClick={() => void submitFreeform()}
+                        disabled={!freeformDraft.trim() || loading}
+                        className="inline-flex h-10 items-center gap-2 rounded border border-white/15 bg-white px-3 text-sm font-medium text-black transition hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <Send size={14} />
+                        Send
+                      </button>
+                    </div>
+                    <p className="mt-1 text-xs text-white/40">
+                      Cmd/Ctrl + Enter to send. Max 280 chars. The narrator reasons about your words.
+                    </p>
+                  </div>
                 </div>
               ) : null}
 

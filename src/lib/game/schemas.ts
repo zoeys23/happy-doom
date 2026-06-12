@@ -29,7 +29,8 @@ export const startLifeSchema = z.object({
 });
 
 export const eventRequestSchema = z.object({
-  selectedChoiceId: z.string().optional()
+  selectedChoiceId: z.string().optional(),
+  freeformAction: z.string().trim().min(1).max(280).optional()
 });
 
 export const feedbackRequestSchema = z.object({

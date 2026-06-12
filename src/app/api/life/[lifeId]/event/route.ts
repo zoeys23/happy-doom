@@ -3,6 +3,7 @@ import { eventRequestSchema } from "@/lib/game/schemas";
 import { timeline } from "@/lib/game/timeline";
 import {
   applyChoice,
+  applyFreeformAction,
   getChoiceHistory,
   getEvents,
   getFeedbackHints,
@@ -39,7 +40,9 @@ export async function POST(request: Request, context: { params: Promise<{ lifeId
       };
 
       try {
-        if (parsed.data.selectedChoiceId) {
+        if (parsed.data.freeformAction) {
+          applyFreeformAction(lifeId, parsed.data.freeformAction);
+        } else if (parsed.data.selectedChoiceId) {
           applyChoice(lifeId, parsed.data.selectedChoiceId);
         }
 
